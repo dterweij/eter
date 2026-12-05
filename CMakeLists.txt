@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(eter VERSION 0.47.1 LANGUAGES C CXX)
+project(eter VERSION 0.48.0 LANGUAGES C CXX)
 if(WIN32)
     enable_language(RC)
 endif()
@@ -161,7 +161,7 @@ if(WIN32)
         target_link_libraries(eter PRIVATE "${MPG123_LIBRARY}" shlwapi)
     endif()
 elseif(APPLE)
-    # macOS (Apple Silicon): alkalmazáscsomag (Eter.app); a miniaudio a CoreAudio-t használja.
+    # macOS (Apple Silicon és Intel): alkalmazáscsomag (Eter.app); a miniaudio a CoreAudio-t használja.
     set_target_properties(eter PROPERTIES
         MACOSX_BUNDLE ON
         MACOSX_BUNDLE_BUNDLE_NAME "Éter"

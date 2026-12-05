@@ -226,10 +226,10 @@ stored in `%LOCALAPPDATA%\eter\library.sqlite`, the settings in the registry und
 
 The Windows build has been tested far less than the Linux one.
 
-### macOS (Apple Silicon)
+### macOS (Apple Silicon and Intel)
 
-Download `Eter-…-macos-arm64.dmg` from the Releases page, open it and drag `Eter.app` into Applications (macOS 14 or
-newer on an M1/M2/M3/M4 Mac). The app is not signed with an Apple developer certificate, so the first time macOS
+Download `Eter-…-macos-arm64.dmg` (M1/M2/M3/M4 Macs) or `Eter-…-macos-x86_64.dmg` (Intel Macs) from the Releases
+page, open it and drag `Eter.app` into Applications (macOS 14 or newer; on Intel that means a 2018 or newer Mac). The app is not signed with an Apple developer certificate, so the first time macOS
 refuses to open it: right-click `Eter.app` → Open → Open (or System Settings → Privacy & Security → Open Anyway); the
 `Read me` file in the disk image has the details. The remote editor: File → Remote editor, or
 `/Applications/Eter.app/Contents/MacOS/eter --editor`. The library is stored in
@@ -281,13 +281,15 @@ Terminal → Run Task… and run the tasks named “Éter: 1 … 4” in order (
 Afterwards Ctrl+Shift+B rebuilds the package. Keep the project in a path without spaces or
 accented letters, for example `C:\eter`.
 
-### macOS (Apple Silicon)
+### macOS (Apple Silicon and Intel)
 
 With [Homebrew](https://brew.sh/):
 
-    brew install cmake ninja qt lame libvorbis libogg mpg123 libsodium
+    brew install cmake ninja qt lame libvorbis libogg mpg123 libsodium nasm
     sh scripts/build_ffmpeg.sh
-    sh scripts/build_macos.sh    # result: build/Eter-<version>-macos-arm64.dmg
+    sh scripts/build_macos.sh    # result: build/Eter-<version>-macos-<arm64|x86_64>.dmg
+
+The script builds for the architecture of the Mac it runs on (`nasm` is only needed on Intel).
 
 ### Releases
 

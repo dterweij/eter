@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.48.0
+- **macOS on Intel** (GitHub request): the release now also has `Eter-…-macos-x86_64.dmg` for Intel Macs, next to
+  `macos-arm64.dmg`. `scripts/build_macos.sh` builds for the architecture of the Mac it runs on (`uname -m`) and names
+  the disk image accordingly; the workflow builds both on separate runners. FFmpeg needs `nasm` on Intel
+  (`scripts/build_ffmpeg.sh` falls back to a build without x86 assembly, with a warning, if it is missing).
+  The minimum is still macOS 14, so on Intel that means a 2018 or newer Mac. The Intel package is untested on real
+  hardware so far.
+
 ## 0.47.1
 - **The list no longer runs dry before a fixed-time item** (GitHub feedback: air stopped at 15:20, resumed at 15:30):
   the automatic gap fill before a fixed point only started 30 minutes ahead of it. If the playlist ran out sooner

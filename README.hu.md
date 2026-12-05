@@ -234,10 +234,11 @@ adatbázisban vannak (`HKEY_CURRENT_USER\Software\Eter`).
 
 A windowsos változat jóval kevesebb tesztelést kapott, mint a linuxos.
 
-### macOS (Apple Silicon)
+### macOS (Apple Silicon és Intel)
 
-Töltsd le az `Eter-…-macos-arm64.dmg` fájlt a Releases oldalról, nyisd meg, és húzd az `Eter.app`-ot az Alkalmazások
-mappába (macOS 14 vagy újabb, M1/M2/M3/M4 processzoros Mac). A program nincs Apple fejlesztői tanúsítvánnyal
+Töltsd le az `Eter-…-macos-arm64.dmg` (M1/M2/M3/M4 Mac) vagy az `Eter-…-macos-x86_64.dmg` (Intel Mac) fájlt a Releases
+oldalról, nyisd meg, és húzd az `Eter.app`-ot az Alkalmazások mappába (macOS 14 vagy újabb; Intelen ez a 2018-as vagy
+újabb Mac). A program nincs Apple fejlesztői tanúsítvánnyal
 aláírva, ezért az első indításkor a macOS nem engedi megnyitni: jobb klikk az `Eter.app`-on → Megnyitás → Megnyitás
 (vagy Rendszerbeállítások → Adatvédelem és biztonság → Megnyitás mégis); a lemezkép `Olvass el` fájlja részletesen
 leírja. A távoli szerkesztő: Fájl → Távoli szerkesztő, vagy `/Applications/Eter.app/Contents/MacOS/eter --editor`. A
@@ -289,13 +290,15 @@ mappáját, majd Terminal → Run Task…, és futtasd sorban az „Éter: 1 …
 kettőt csak egyszer kell). Utána a Ctrl+Shift+B újraépíti a csomagot. A projekt olyan útvonalon
 legyen, amelyben nincs szóköz és ékezetes betű, például `C:\eter`.
 
-### macOS (Apple Silicon)
+### macOS (Apple Silicon és Intel)
 
 [Homebrew](https://brew.sh/)-val:
 
-    brew install cmake ninja qt lame libvorbis libogg mpg123 libsodium
+    brew install cmake ninja qt lame libvorbis libogg mpg123 libsodium nasm
     sh scripts/build_ffmpeg.sh
-    sh scripts/build_macos.sh    # eredmény: build/Eter-<verzió>-macos-arm64.dmg
+    sh scripts/build_macos.sh    # eredmény: build/Eter-<verzió>-macos-<arm64|x86_64>.dmg
+
+A szkript arra az architektúrára fordít, amelyiken fut (a `nasm` csak Intelen kell).
 
 ### Kiadások
 
