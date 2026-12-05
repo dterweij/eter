@@ -17,6 +17,7 @@
 #include "ui/StreamPage.h"
 #include "ui/MixEditorPage.h"
 #include "ui/QuickVtDialog.h"
+#include "ui/TransOutEdit.h"
 #include "ui/SchedulerPage.h"
 #include "ui/SettingsDialog.h"
 #include "net/UpdateCheck.h"
@@ -3279,7 +3280,38 @@ int main(int argc, char **argv)
         slot(add(music, "song.mp3", "Dal0", 8000), "auto", "auto");
         slot(add(jingles, "jingle.mp3", "J-kiusztat", 0), "cut", "auto");
         slot(add(music, "song.mp3", "Dal1", 8000), "auto", "auto");
-        slot(add(jingles, "jingle.mp3", "J-introra", 0), "auto", "intro");
+        // ETER_ITEMTRANS=item: az intróra fekvés az elem saját beállítása, =cat: a Jingle kategóriáé (az óraséma automatikus).
+        const QString itemTrans = qEnvironmentVariable("ETER_ITEMTRANS");
+        {
+            const int jid = add(jingles, "jingle.mp3", "J-introra", 0);
+            ClockTrans over;
+            over.out = QStringLiteral("intro");
+            if (itemTrans == QLatin1String("item")) db.setItemTrans({jid}, over);
+            if (itemTrans == QLatin1String("cat")) {
+                setCategoryTrans(&db, jingles, over);
+                emit db.categoriesChanged();            // mint a Kategóriák ablak mentésekor
+            }
+            slot(jid, "auto", itemTrans.isEmpty() ? "intro" : "auto");
+            if (qEnvironmentVariableIsSet("ETER_ITEMTRANS_SHOT")) {
+                // Az elemszerkesztő és a Kategóriák ablak képe (a „Utána” sorral).
+                QTimer::singleShot(1500, &window, [&window, &db, jid, jingles] {
+                    auto *ed = new ItemEditorDialog(&db, window.engine(), jid, &window);
+                    ed->resize(1000, 760);
+                    ed->show();
+                    auto *cd = new CategoriesDialog(&db, &window);
+                    cd->show();
+                    for (QListWidget *l : cd->findChildren<QListWidget *>())
+                        for (int i = 0; i < l->count(); ++i)
+                            if (l->item(i)->data(Qt::UserRole).toInt() == jingles) l->setCurrentRow(i);
+                    QTimer::singleShot(1200, &window, [ed, cd] {
+                        const QString base = qEnvironmentVariable("ETER_ITEMTRANS_SHOT");
+                        ed->grab().save(base + "-editor.png");
+                        cd->grab().save(base + "-categories.png");
+                        QApplication::exit(0);
+                    });
+                });
+            }
+        }
         slot(add(music, "song.mp3", "Dal2", 8000), "auto", "auto");
         slot(add(jingles, "jingle.mp3", "J-vegere", 0), "outro", "auto");
         slot(add(music, "song.mp3", "Dal3", 8000), "auto", "auto");

@@ -131,7 +131,7 @@ tartalék playout egyetlen asztali alkalmazásban.
 
 - **Hangtár** SQLite adatbázisban, saját kategóriákkal, fájlok és egész mappák importálásával,
   elemszerkesztővel (cím, előadó, album, év, kategória, kezdőpont, intro és outro jelölő).
-- **Ütemező** (1920×1080-nál kisebb képernyőn külön ablakban nyílik): órasémák kategóriákból, fix idejű elemekkel, kitöltéssel, jegyzet sorokkal, soronkénti sweeperrel és elemenkénti átmenettel (egymás után, az előző végére, a következő intrójára, kiúsztatás),
+- **Ütemező** (1920×1080-nál kisebb képernyőn külön ablakban nyílik): órasémák kategóriákból, fix idejű elemekkel, kitöltéssel, jegyzet sorokkal, soronkénti sweeperrel és elemenkénti átmenettel (egymás után, az előző végére, a következő intrójára, kiúsztatás; „a következő szám intrójára” egy elemre vagy egy egész kategóriára, például a sweeperekre is beállítható),
   több heti rács kézi vagy időszak szerinti váltással, előadó- (az „A and B” két előadó) és számismétlési szabályok, automatikus előre generálás. Az elemeknek energiája (1–5), tempója (a hangból
   becsülve vagy kopogtatva), hangneme és napszakai lehetnek; a szabályok szétválasztják a lassú számokat, korlátozzák
   az energiaugrást és a tempóváltást, és egy séma-hely energiasávot is kérhet. A kitöltés a következő fix pont közelében
@@ -163,7 +163,7 @@ Egy playout gép már legenerált playlistje egy másik gépről szerkeszthető 
 ráfektetés és a teljes Mix editor előhallgatással. Minden módosítást a playout hajt végre azonnal, a saját
 adatbázisában és az adásban; minden csatlakozott szerkesztő az élő állapotot látja.
 
-1. **A playout gépen**: Eszközök → Beállítások → Távoli szerkesztés. Pipáld be az *Engedélyezve*
+1. **A playout gépen**: Eszközök → Beállítások → Hálózat, Távoli szerkesztés rész. Pipáld be az *Engedélyezve*
    lehetőséget, adj meg portot (alapból 7341) és jelszót (legalább 6 karakter), majd *Alkalmazás*. Alatta
    látszanak a gép IP-címei. A tűzfalon engedélyezd a portot.
 2. **A szerkesztő gépen**: Fájl → Távoli szerkesztő (vagy az Éter indítása `--editor` kapcsolóval; Windowson

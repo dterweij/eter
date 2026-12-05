@@ -135,6 +135,7 @@ private:
     QLineEdit *title_, *artist_, *album_;
     QSpinBox *year_;
     QComboBox *category_, *energy_, *key_, *vocal_;
+    class TransOutEdit *transOut_ = nullptr;   // kilépés a következő elemre (például a szám intrójára)
     QDoubleSpinBox *bpm_;
     QCheckBox *dayparts_[5];
     QPushButton *bpmEstimate_, *bpmTap_, *keyEstimate_;

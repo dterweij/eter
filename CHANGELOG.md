@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.47.1
+- **The list no longer runs dry before a fixed-time item** (GitHub feedback: air stopped at 15:20, resumed at 15:30):
+  the automatic gap fill before a fixed point only started 30 minutes ahead of it. If the playlist ran out sooner
+  (an hour generated shorter than the hour, with a fixed item at the next full hour), nothing played in between. Now
+  the fill starts as soon as the items on air and waiting would run out within three minutes, however far the fixed
+  point is.
+- **Background analysis disturbs the main window much less** on a big library: the BPM/key analysis already ran on its
+  own low-priority thread, but every analysed track made the main thread count the whole library, search it again for
+  the next job and reload the entire Library list every 15 seconds. Now the pending count is kept up to date locally
+  (a full count only every 200 tracks), the next jobs are fetched 64 at a time, and an analysed track refreshes only
+  its own row; the full refresh happens once, when the analysis is finished. Idle check: every minute instead of every
+  20 seconds.
+- Fixed the `NOT NULL constraint failed: settings.value` error in the log: saving a setting with a null text now
+  stores an empty text.
+
+## 0.47.0
+- **Early segue over the next song's intro for sweepers and jingles** (GitHub feedback): an item, or a whole category,
+  can now be set to play over the intro of the song that follows it – the song starts underneath, so a sweeper or
+  jingle and the song overlap tightly, radio style. Item editor → *Then*, or Library → Categories… → *Then*:
+  *Automatic*, *Right after, no overlap* or *Over the next song's intro* (ending where the intro ends, or starting
+  together with the song, with the song ducked underneath by a set amount). It works for every row – added by hand,
+  timed, requested or read from an external playlist – not only for clock elements. It applies only when the song has
+  a marked intro and the item fits into it; otherwise the song follows without overlap. A transition set in the clock
+  or saved in the Mix editor still takes precedence. The playlist shows the mark and the start times include the
+  overlap. (A fixed early segue point is still the item's *Outro start* marker.) Database schema 22.
+
 ## 0.46.0
 - **German and Dutch interface** (GitHub feedback): Settings → Language now offers Deutsch and Nederlands next to
   English and Magyar (takes effect after a restart). Dates and numbers follow the language. The Info panel fetches

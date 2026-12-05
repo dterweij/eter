@@ -2804,5 +2804,14 @@
  "Gyors voice track…": "Snelle voicetrack…",
  "„%1” bekerült a hangtárba (voice track).": "“%1” is aan de bibliotheek toegevoegd (voicetrack).",
  "„%1” beillesztve a playlistbe.": "“%1” in de playlist ingevoegd.",
- "Nyelv": "Taal"
+ "Nyelv": "Taal",
+ "Utána, átfedés nélkül": "Direct erna, zonder overlap",
+ "A következő szám intrójára": "Over de intro van het volgende nummer",
+ "Hogyan jön utána a következő elem. „A következő szám intrójára”: a következő szám az elem alatt indul, és az elem a szám intróján szól (sweeper, jingle). Csak akkor, ha a számnak van jelölt intrója, és az elem belefér; különben átfedés nélkül követi. Az óraséma és a Mix editor beállítása ennél erősebb.": "Hoe het volgende item volgt. “Over de intro van het volgende nummer”: het volgende nummer start eronder en dit item speelt over de intro van het nummer (sweeper, jingle). Alleen als het nummer een gemarkeerde intro heeft en het item erin past; anders volgt het nummer zonder overlap. De instellingen van de klok en de mixeditor gaan voor.",
+ "ott ér véget, ahol az intró": "eindigt waar de intro eindigt",
+ "a szám alatta": "nummer eronder",
+ "a következő szám intrójára": "over de intro van het volgende nummer",
+ "utána, átfedés nélkül": "direct erna, zonder overlap",
+ "A kategória szerint (%1)": "Volgens categorie (%1)",
+ "Hogyan jön a következő elem ez után az elem után": "Hoe het volgende item op dit item volgt"
 }

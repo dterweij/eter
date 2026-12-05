@@ -86,7 +86,7 @@ void MainWindow::updateFixBar()
             note = TR("a túllógást magától nem javítja");
             tip = TR("A túllógást csak az „automatikus kitöltés, rövidítés és csere” beállítás javítja magától (Ütemező → Fix "
                      "pontok igazítása).");
-        } else if (secs > 30 * 60) {
+        } else if (secs > 30 * 60 && !(f->diffMs > 0 && now.secsTo(f->arrive) < 180)) {
             note = TR("magától igazít %1-tól").arg(f->fixedAt.addSecs(-30 * 60).toString(QStringLiteral("HH:mm")));
             tip = TR("Az automatikus igazítás a fix pont előtt legfeljebb 30 perccel indul, amikor a becslés már pontos.");
         } else {
@@ -403,7 +403,10 @@ void MainWindow::autoAdjustFixes()
     const FixInfo *f = nextFix();
     if (!f) return;
     const qint64 secs = eter::now().secsTo(f->fixedAt);
-    if (secs > 30 * 60 || secs < 45) return;              // elég közel, hogy a becslés pontos legyen, de legyen idő
+    // Elég közel, hogy a becslés pontos legyen, de legyen idő. Kivétel: ha a lista hamarabb elfogy (a fix pont előtt
+    // csend lenne, és a szóló elemek nem érnek el odáig), akkor már most kitölt, nem várja ki a 30 percet.
+    const bool runningOut = f->diffMs > 0 && eter::now().secsTo(f->arrive) < 180;
+    if ((secs > 30 * 60 && !runningOut) || secs < 45) return;
     const int rowId = f->rowId;
     const qint64 diff = f->diffMs;
     if (adjustAcceptable(diff)) return;

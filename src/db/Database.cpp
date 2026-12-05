@@ -40,8 +40,8 @@ static bool run(QSqlQuery &q)
     "i.cue_in_ms, COALESCE(i.fade_out_ms, -1), COALESCE(i.fade_curve, ''), COALESCE(i.intro_ms, 0), " \
     "COALESCE(i.cue_out_ms, 0), i.energy, i.bpm, i.dayparts, i.volume_env, i.music_key, i.analysis_ver, i.vocal, " \
     "COALESCE(i.auto_intro_ms, -1), i.added_at, i.play_count, COALESCE(i.file_size, 0), " \
-    "i.enabled, COALESCE(i.disabled_reason, ''), COALESCE(i.disabled_at, 0)"
-static const int kItemColumns = 31;
+    "i.enabled, COALESCE(i.disabled_reason, ''), COALESCE(i.disabled_at, 0), COALESCE(i.trans, '')"
+static const int kItemColumns = 32;
 static const char *kItemSelect = "SELECT " ETER_ITEM_COLS " FROM items i JOIN categories c ON c.id = i.category_id ";
 
 static Item readItem(const QSqlQuery &q, int o = 0)
@@ -78,6 +78,7 @@ static Item readItem(const QSqlQuery &q, int o = 0)
     it.enabled = q.value(o + 28).toInt() != 0;
     it.disabledReason = q.value(o + 29).toString();
     it.disabledAt = q.value(o + 30).toLongLong();
+    it.trans = ClockTrans::fromString(q.value(o + 31).toString());
     return it;
 }
 
@@ -400,6 +401,14 @@ bool Database::open(const QString &path, QString *err)
         }
         v = 21;
     }
+    if (v == 21) {
+        // 22. séma: az elem saját kilépése a következő elemre (például a sweeper a következő szám intrójára fekszik).
+        if (!q.exec("ALTER TABLE items ADD COLUMN trans TEXT NOT NULL DEFAULT ''") || !q.exec("PRAGMA user_version = 22")) {
+            if (err) *err = TR("Az adatbázis frissítése nem sikerült: %1").arg(q.lastError().text());
+            return false;
+        }
+        v = 22;
+    }
     housekeeping();
     return true;
 }
@@ -519,7 +528,8 @@ void Database::setSetting(const QString &key, const QString &value)
     QSqlQuery q;
     q.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value");
     q.addBindValue(key);
-    q.addBindValue(value);
+    // A null QString NULL-ként kötődik, a value oszlop pedig NOT NULL: üres szövegként mentjük.
+    q.addBindValue(value.isNull() ? QStringLiteral("") : value);
     run(q);
 }
 
@@ -1948,6 +1958,24 @@ void Database::setItemVocal(const QVector<int> &ids, int vocal)
         QSqlQuery q;
         q.prepare("UPDATE items SET vocal = ? WHERE id = ?");
         q.addBindValue(vocal);
+        q.addBindValue(id);
+        run(q);
+    }
+    endBatch();
+}
+
+void Database::setItemTrans(const QVector<int> &ids, const ClockTrans &trans)
+{
+    ClockTrans t = trans;
+    t.in = QStringLiteral("auto");                    // az elemhez csak a kilépés tartozik
+    const QString text = t.toString();
+    if (remoteHook)
+        for (int id : ids) remoteHook("setItemTrans", QJsonObject{{"item", id}, {"trans", text}});
+    beginBatch();
+    for (int id : ids) {
+        QSqlQuery q;
+        q.prepare("UPDATE items SET trans = ? WHERE id = ?");
+        q.addBindValue(text);
         q.addBindValue(id);
         run(q);
     }

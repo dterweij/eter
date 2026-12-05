@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(eter VERSION 0.46.0 LANGUAGES C CXX)
+project(eter VERSION 0.47.1 LANGUAGES C CXX)
 if(WIN32)
     enable_language(RC)
 endif()
@@ -97,6 +97,7 @@ add_executable(eter
     src/ui/MainWindowTiming.cpp
     src/ui/MainWindowMic.cpp
     src/ui/QuickVtDialog.cpp
+    src/ui/TransOutEdit.cpp
     src/ui/MainWindowUpdateCheck.cpp
     src/ui/MainWindowRequests.cpp
     src/ui/MainWindowUpload.cpp

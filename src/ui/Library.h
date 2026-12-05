@@ -61,6 +61,7 @@ public:
     void setFilter(int categoryId, const QString &text);
     const Item *itemAt(int row) const;
     int totalCount() const;                  // a nézetbe tartozó elemek (bekapcsolt, ill. kikapcsolt) száma
+    void refreshItem(int itemId);            // egy elem adatai újra a db-ből (háttérelemzés), helyben
     void markPlayed(int itemId, qint64 at);  // adásba ment: helyben frissül (nem tölti újra a hangtárat)
     // Kikapcsolt elemek nézete: csak a kikapcsoltak látszanak (a normál nézetben csak a bekapcsoltak).
     void setDisabledView(bool on);
@@ -275,6 +276,7 @@ private:
     QLineEdit *name_;
     QComboBox *kind_, *color_;
     QComboBox *mixTpl_ = nullptr;     // a kategória mix sablonja (Beállítások → Automatikus mix → Sablon)
+    class TransOutEdit *transOut_ = nullptr;   // a kategória elemeinek kilépése a következő elemre
     void fillTemplates(int select);
     QLabel *info_;
     QPushButton *save_, *delete_;

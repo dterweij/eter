@@ -274,6 +274,9 @@ private:
     int autoMixMode(const Row *from, const Row *to, bool hasSaved) const;
     MixPlan planForBase(int outPlayer, int inPlayer);
     void applyClockTrans(MixPlan &plan, int outPlayer, int inPlayer);
+    ClockTrans effTrans(const Row &row) const;   // a sor érvényes átmenete (óraséma, elem, kategória)
+    void reloadCatTrans();
+    QHash<int, ClockTrans> catTrans_;            // a kategóriák alapértelmezett kilépése (csak a nem automatikusak)
     qint64 audibleEndFrame(int player);
     qint64 transAdvanceMs(int row, qint64 baseMs) const;
     void guardDeadAir(const float *playerPeak, float otherPeak);

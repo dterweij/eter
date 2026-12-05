@@ -75,6 +75,7 @@ CREATE TABLE items (
     enabled       INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0,1)),   -- 0: kikapcsolva (az ütemező nem választja)
     disabled_reason TEXT,                                                -- miért kapcsolták ki (kézzel / sérült fájl …)
     disabled_at   INTEGER,                                               -- mikor (unix mp)
+    trans         TEXT NOT NULL DEFAULT '',                              -- kilépés a következő elemre (ClockTrans; üres: a kategória szerint)
     valid_from    TEXT,
     valid_until   TEXT,
 

@@ -1,5 +1,6 @@
 #include "i18n.h"
 #include "ItemEditor.h"
+#include "TransOutEdit.h"
 #include "core/MusicKey.h"
 #include "core/Vocal.h"
 #include "Library.h"
@@ -592,6 +593,21 @@ ItemEditorDialog::ItemEditorDialog(Database *db, eter::Engine *engine, int itemI
     }
     flow->addStretch(1);
     root->addLayout(flow);
+    // Kilépés a következő elemre: sweeper, jingle a következő szám intróján (korai átúsztatás).
+    flow = new QHBoxLayout;
+    flow->setSpacing(8);
+    {
+        const ClockTrans cat = categoryTrans(db_, item_.categoryId);
+        const QString catText = cat.out == QLatin1String("intro") ? TR("a következő szám intrójára")
+                              : cat.out == QLatin1String("after") ? TR("utána, átfedés nélkül") : TR("automatikus");
+        transOut_ = new TransOutEdit(TR("A kategória szerint (%1)").arg(catText));
+    }
+    transOut_->setTrans(item_.trans);
+    auto *transLabel = new QLabel(TR("Utána"));
+    transLabel->setToolTip(TR("Hogyan jön a következő elem ez után az elem után"));
+    flow->addWidget(transLabel);
+    flow->addWidget(transOut_, 1);
+    root->addLayout(flow);
     info_ = new QLabel;
     info_->setObjectName("small");
     info_->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -787,6 +803,7 @@ ItemEditorDialog::ItemEditorDialog(Database *db, eter::Engine *engine, int itemI
     connect(bpm_, &QDoubleSpinBox::valueChanged, this, [this] { if (!loading_) markDirty(); });
     connect(key_, &QComboBox::activated, this, [this] { markDirty(); });
     connect(vocal_, &QComboBox::activated, this, [this] { markDirty(); });
+    connect(transOut_, &TransOutEdit::changed, this, [this] { if (!loading_) markDirty(); });
     connect(keyEstimate_, &QPushButton::clicked, this, [this] {
         if (keyThread_.joinable()) return;
         keyEstimate_->setEnabled(false);
@@ -1143,6 +1160,7 @@ bool ItemEditorDialog::save()
     db_->setItemFlow({item_.id}, energy_->currentData().toInt(), bpm_->value(), mask);
     if (key_->currentData().toInt() != item_.musicKey) db_->setItemKey({item_.id}, key_->currentData().toInt());
     if (vocal_->currentData().toInt() != item_.vocal) db_->setItemVocal({item_.id}, vocal_->currentData().toInt());
+    if (transOut_->trans().toString() != item_.trans.toString()) db_->setItemTrans({item_.id}, transOut_->trans());
     item_ = db_->item(item_.id);
     dirty_ = false;
     save_->setEnabled(false);

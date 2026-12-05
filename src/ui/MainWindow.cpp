@@ -2,6 +2,7 @@
 #include "MainWindow.h"
 #include "CommandPalette.h"
 #include "QuickVtDialog.h"
+#include "TransOutEdit.h"
 #include "SettingsTransfer.h"
 #include "db/ServerSync.h"
 #include "net/ArtistInfo.h"
@@ -250,7 +251,10 @@ MainWindow::MainWindow(Database *db, const QString &backendOverride, QWidget *pa
         }
         if (any) refreshTable();
     });
+    reloadCatTrans();
     connect(db_, &Database::categoriesChanged, this, [this] {
+        reloadCatTrans();                                 // a kategóriák alapértelmezett kilépése változhatott
+        updateStartTimes();
         if (remote_ && remote_->clientCount()) remoteLibTimer_->start();
         mixCache_.clear();      // a kategóriák mix sablonja változhatott
         ++mixVersion_;
@@ -2212,9 +2216,10 @@ void MainWindow::paintPlaylistRow(QPainter *p, const QStyleOptionViewItem &opt, 
     if (row.overlay)
         note = TR("mix %1 mp").arg((row.overlayOffsetMs > 0 ? QStringLiteral("+") : row.overlayOffsetMs < 0 ? QStringLiteral("−") : QString())
                                    + i18n::locale().toString(std::llabs(row.overlayOffsetMs) / 1000.0, 'f', 1));
-    if (!row.overlay && !row.trans.isAuto()) {
-        // Az óraséma szerinti átmenet (rövid felirat; a teljes leírás a sor súgójában).
-        const ClockTrans &t = row.trans;
+    const ClockTrans rowTrans = effTrans(row);
+    if (!row.overlay && !rowTrans.isAuto()) {
+        // Az óraséma (vagy az elem, a kategória) szerinti átmenet (rövid felirat; a teljes leírás a sor súgójában).
+        const ClockTrans &t = rowTrans;
         note = t.in == QLatin1String("cut") ? TR("kiúsztat")
              : t.in == QLatin1String("outro") ? TR("a végére")
              : t.in == QLatin1String("after") || t.out == QLatin1String("after") ? TR("egymás után")
@@ -3110,16 +3115,49 @@ qint64 MainWindow::audibleEndFrame(int player)
     return std::max<qint64>(0, end);
 }
 
+// A sor érvényes átmenete: az óraséma (vagy a sor) beállítása; ha a kilépés automatikus, az elemé, ennek híján a
+// kategóriáé (Hangtár → Kategóriák…, Elem szerkesztése: „Utána”).
+ClockTrans MainWindow::effTrans(const Row &row) const
+{
+    ClockTrans t = row.trans;
+    if (t.out != QLatin1String("auto")) return t;
+    const ClockTrans *own = nullptr;
+    if (row.item.trans.out != QLatin1String("auto")) {
+        own = &row.item.trans;
+    } else {
+        const auto it = catTrans_.constFind(row.item.categoryId);
+        if (it != catTrans_.constEnd() && it->out != QLatin1String("auto")) own = &*it;
+    }
+    if (own) {
+        t.out = own->out;
+        t.align = own->align;
+        t.duckDb = own->duckDb;
+    }
+    return t;
+}
+
+void MainWindow::reloadCatTrans()
+{
+    catTrans_.clear();
+    for (const Category &c : db_->categories()) {
+        const ClockTrans t = categoryTrans(db_, c.id);
+        if (!t.isAuto()) catTrans_.insert(c.id, t);
+    }
+}
+
 // Az óraséma szerinti átmenet (Ütemező → Óraséma → Átmenet): a kimenő elem „Kilépés”, a bejövő „Belépés” beállítása
 // felülírja az automatikus mixet. A Mix editorban mentett átmenet ennél is erősebb (az marad).
 void MainWindow::applyClockTrans(MixPlan &plan, int outPlayer, int inPlayer)
 {
     if (outPlayer < 0 || inPlayer < 0 || planTransition_.toEntryId) return;
     const Row *outRow = rowById(players_[outPlayer]->rowId), *inRow = rowById(players_[inPlayer]->rowId);
-    if (!outRow || !inRow || (outRow->trans.isAuto() && inRow->trans.isAuto())) return;
+    if (!outRow || !inRow) return;
+    // A kimenő elem kilépése: az óraséma (sor), ennek híján az elem, majd a kategória beállítása.
+    const ClockTrans outTrans = effTrans(*outRow), inTrans = effTrans(*inRow);
+    if (outTrans.isAuto() && inTrans.isAuto()) return;
     if (players_[outPlayer]->isStream() || players_[inPlayer]->isStream()) return;
     const PlayerWidget *out = players_[outPlayer], *in = players_[inPlayer];
-    const QString &outMode = outRow->trans.out, &inMode = inRow->trans.in;
+    const QString &outMode = outTrans.out, &inMode = inTrans.in;
     const qint64 outCue = out->cueFrame(), outEnd = std::max(outCue, audibleEndFrame(outPlayer));
     const qint64 inCue = plan.cueInFrames >= 0 ? plan.cueInFrames : in->cueFrame();
     const qint64 ms = eter::kRate / 1000;
@@ -3138,12 +3176,12 @@ void MainWindow::applyClockTrans(MixPlan &plan, int outPlayer, int inPlayer)
         const qint64 intro = (inRow->item.introMs > 0 && isMusicKind(inRow->item.kind)) ? inRow->item.introMs * ms - inCue : 0;
         const qint64 len = outEnd - outCue;
         if (intro > 0 && len <= intro + 500 * ms) {
-            plan.mixOutFrames = outRow->trans.align == 1 ? outCue : std::max(outCue, outEnd - intro);
+            plan.mixOutFrames = outTrans.align == 1 ? outCue : std::max(outCue, outEnd - intro);
             plan.outEndFrames = outEnd;
             plan.fadeOutMs = 150;
             plan.curve = eter::FadeCurve::SCurve;
             plan.nonMusic = false;
-            plan.startLevelDb = std::clamp(outRow->trans.duckDb, -30.0, 0.0);
+            plan.startLevelDb = std::clamp(outTrans.duckDb, -30.0, 0.0);
             plan.fadeInMs = plan.startLevelDb < 0 ? int(std::max<qint64>(100, (outEnd - plan.mixOutFrames) / ms)) : 0;
         } else {
             after();
@@ -4669,15 +4707,16 @@ qint64 MainWindow::transAdvanceMs(int r, qint64 baseMs) const
     while (n < rows_.size() && (rows_[n].overlay || !rows_[n].live())) ++n;
     if (n >= rows_.size()) return baseMs;
     const Row &next = rows_[n];
-    if (row.trans.out == QLatin1String("auto") && next.trans.in == QLatin1String("auto")) return baseMs;
+    const ClockTrans rowT = effTrans(row), nextT = effTrans(next);
+    if (rowT.out == QLatin1String("auto") && nextT.in == QLatin1String("auto")) return baseMs;
     const qint64 endMs = std::max<qint64>(0, (row.item.cueOutMs > 0 ? row.item.cueOutMs : row.item.durationMs) - row.item.cueInMs);
-    if (row.trans.out == QLatin1String("intro")) {
+    if (rowT.out == QLatin1String("intro")) {
         const qint64 intro = isMusicKind(next.item.kind) ? next.item.introMs - next.item.cueInMs : 0;
-        if (intro > 0 && endMs <= intro + 500) return row.trans.align == 1 ? 0 : std::max<qint64>(0, endMs - intro);
+        if (intro > 0 && endMs <= intro + 500) return rowT.align == 1 ? 0 : std::max<qint64>(0, endMs - intro);
         return endMs;
     }
-    if (row.trans.out == QLatin1String("after") || next.trans.in == QLatin1String("after")) return endMs;
-    if (next.trans.in == QLatin1String("outro")) {
+    if (rowT.out == QLatin1String("after") || nextT.in == QLatin1String("after")) return endMs;
+    if (nextT.in == QLatin1String("outro")) {
         const qint64 nextLen = std::max<qint64>(0, (next.item.cueOutMs > 0 ? next.item.cueOutMs : next.item.durationMs) - next.item.cueInMs);
         return std::max<qint64>(0, endMs - nextLen);
     }
@@ -5725,7 +5764,7 @@ QJsonObject MainWindow::remoteState() const
             o.insert("dur", players_[r.player]->duration() * 1000 / eter::kRate);
         }
         if (r.overlay) o.insert("ovl", QJsonObject{{"offset", r.overlayOffsetMs}, {"duck", r.overlayDuckDb}, {"voice", r.overlayVoice}});
-        if (!r.trans.isAuto()) o.insert("trans", r.trans.toString());
+        if (const ClockTrans t = effTrans(r); !t.isAuto()) o.insert("trans", t.toString());
         rows.push_back(o);
         ids << r.id;
     }
@@ -5778,7 +5817,7 @@ QString MainWindow::applyRemoteOp(const QJsonObject &m, remote::Connection *c, Q
         what = TR("átmenet automatikusra");
     } else if (op == QLatin1String("setItemIntro") || op == QLatin1String("setItemCueIn") || op == QLatin1String("setItemMixDefaults")
                || op == QLatin1String("clearItemMixDefaults") || op == QLatin1String("setItemEnvelope")
-               || op == QLatin1String("setItemKey") || op == QLatin1String("setItemVocal")) {
+               || op == QLatin1String("setItemKey") || op == QLatin1String("setItemVocal") || op == QLatin1String("setItemTrans")) {
         const int itemId = m.value("item").toInt();
         const Item it = db_->item(itemId);
         if (!it.id) return TR("Az elem már nincs a hangtárban.");
@@ -5787,6 +5826,7 @@ QString MainWindow::applyRemoteOp(const QJsonObject &m, remote::Connection *c, Q
         else if (op == QLatin1String("clearItemMixDefaults")) db_->clearItemMixDefaults(itemId);
         else if (op == QLatin1String("setItemKey")) db_->setItemKey({itemId}, std::clamp(m.value("key").toInt(), 0, 24));
         else if (op == QLatin1String("setItemVocal")) db_->setItemVocal({itemId}, std::clamp(m.value("vocal").toInt(), 0, 5));
+        else if (op == QLatin1String("setItemTrans")) db_->setItemTrans({itemId}, ClockTrans::fromString(m.value("trans").toString()));
         else if (op == QLatin1String("setItemEnvelope"))
             db_->setItemVolumeEnvelope(itemId, env::toString(env::fromString(m.value("env").toString())));
         else db_->setItemMixDefaults(itemId, m.value("mix").toInteger(), m.value("fadeOut").toInteger(), m.value("curve").toString(),

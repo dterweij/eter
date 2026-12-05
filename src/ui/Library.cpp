@@ -1,4 +1,5 @@
 #include "i18n.h"
+#include "ui/TransOutEdit.h"
 #include "Widgets.h"
 #include "Library.h"
 #include "core/SmartMixConfig.h"
@@ -187,6 +188,19 @@ void LibraryModel::reload()
     dupDirty_ = true;
     apply();
     endResetModel();
+}
+
+void LibraryModel::refreshItem(int itemId)
+{
+    for (int i = 0; i < all_.size(); ++i) {
+        if (all_[i].id != itemId) continue;
+        const Item fresh = db_->item(itemId);
+        if (!fresh.id) return;
+        all_[i] = fresh;
+        const int row = int(rows_.indexOf(i));
+        if (row >= 0) emit dataChanged(index(row, 0), index(row, columnCount() - 1));
+        return;
+    }
 }
 
 void LibraryModel::markPlayed(int itemId, qint64 at)
@@ -564,6 +578,7 @@ LibraryPanel::LibraryPanel(Database *db, QWidget *parent) : QFrame(parent), db_(
         refilter();
         if (logMode()) reloadLog();
     });
+    connect(db_, &Database::itemAnalyzed, this, [this](int itemId) { model_->refreshItem(itemId); });
     connect(db_, &Database::itemPlayed, this, [this](int itemId, qint64 at) {
         model_->markPlayed(itemId, at);
         if (logMode()) reloadLog();
@@ -1250,6 +1265,9 @@ CategoriesDialog::CategoriesDialog(Database *db, QWidget *parent) : QDialog(pare
     mixTpl_->setToolTip(TR("Az ebbe a kategóriába tartozó elem utáni átmenetet az automatikus mix e sablon szerint keveri. "
                            "Sablont a Beállítások → Automatikus mix lapon lehet menteni."));
     form->addRow(TR("Mix sablon"), mixTpl_);
+    transOut_ = new TransOutEdit(TR("Automatikus"));
+    transOut_->setObjectName("categoryTransOut");
+    form->addRow(TR("Utána"), transOut_);
     right->addLayout(form);
     auto *kindHint = new QLabel(TR("A típus azt mondja meg a programnak, mire való a kategória "
                                                "(az ütemező ez alapján különbözteti meg például a zenét a reklámtól)."));
@@ -1283,6 +1301,7 @@ CategoriesDialog::CategoriesDialog(Database *db, QWidget *parent) : QDialog(pare
         name_->setFocus();
         delete_->setEnabled(false);
         save_->setText(TR("Létrehozás"));
+        transOut_->setTrans(ClockTrans());
         info_->setText(TR("Új kategória: add meg a nevét, majd nyomd meg a Létrehozás gombot."));
     });
     connect(save_, &QPushButton::clicked, this, &CategoriesDialog::save);
@@ -1349,6 +1368,7 @@ void CategoriesDialog::showCurrent()
         kind_->setCurrentIndex(std::max(0, kind_->findData(c.kind)));
         setComboColor(color_, c.color);
         fillTemplates(categoryMixTemplate(db_, c.id));
+        transOut_->setTrans(categoryTrans(db_, c.id));
         save_->setText(TR("Mentés"));
         delete_->setEnabled(c.itemCount == 0);
         info_->setText(c.itemCount ? TR("%1 elem van benne; törölni csak üres kategóriát lehet.").arg(c.itemCount)
@@ -1370,6 +1390,7 @@ void CategoriesDialog::save()
     const int tpl = mixTpl_->currentData().toInt();
     if (editingId_) {
         setCategoryMixTemplate(db_, editingId_, tpl);
+        setCategoryTrans(db_, editingId_, transOut_->trans());
         if (!db_->updateCategory(editingId_, name, kind, color, &err)) {
             info_->setText(err);
             return;
@@ -1381,10 +1402,9 @@ void CategoriesDialog::save()
             info_->setText(err);
             return;
         }
-        if (tpl) {
-            setCategoryMixTemplate(db_, id, tpl);
-            emit db_->categoriesChanged();
-        }
+        setCategoryTrans(db_, id, transOut_->trans());
+        if (tpl) setCategoryMixTemplate(db_, id, tpl);
+        emit db_->categoriesChanged();
         reload(id);
     }
 }
